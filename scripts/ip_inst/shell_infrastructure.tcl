@@ -83,3 +83,8 @@ create_ip -name axis_data_fifo -vendor xilinx.com -library ip -version 2.0 -modu
 set_property -dict [list CONFIG.TDATA_NUM_BYTES {16} CONFIG.FIFO_DEPTH {256} ] [get_ips axis_data_fifo_cch_req_128]
 
 update_compile_order -fileset sources_1
+
+# Alveo card management subsystem (power / voltage / temperature sensors via the satellite controller), EN_CMS
+if {[info exists cfg(en_cms)] && $cfg(en_cms) eq 1} {
+    create_ip -name cms_subsystem -vendor xilinx.com -library ip -version 4.0 -module_name cms_subsystem_0
+}

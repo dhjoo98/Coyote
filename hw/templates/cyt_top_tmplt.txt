@@ -255,6 +255,12 @@ module cyt_top (
     // STATIC I/O
     (* io_buffer_type = "none" *) output wire                 fpga_burn,
     {% endif %}
+    {% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+    // Satellite controller UART / GPIO for the card-management subsystem (buffers in the shell: the IOBs are in its pblock)
+    (* io_buffer_type = "none" *) output wire                 msp_uart_txd,
+    (* io_buffer_type = "none" *) input  wire                 msp_uart_rxd,
+    (* io_buffer_type = "none" *) input  wire[3:0]            msp_gpio,
+    {% endif %}
     {% if cnfg.fdev == 'u280' or cnfg.fdev == 'u50d' %}
     // STATIC I/O
     output wire                 fpga_burn,
@@ -375,6 +381,11 @@ module cyt_top (
 
     {% if cnfg.fdev == 'u55c'%}
         .fpga_burn(fpga_burn),
+    {% endif %}
+    {% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+        .msp_uart_txd(msp_uart_txd),
+        .msp_uart_rxd(msp_uart_rxd),
+        .msp_gpio(msp_gpio),
     {% endif %}
 
     {% if cnfg.fdev == 'u200' or cnfg.fdev == 'u250' %}

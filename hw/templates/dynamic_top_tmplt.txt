@@ -130,6 +130,14 @@ module design_dynamic_top #(
     input  logic [N_REGIONS-1:0]                S_BSCAN_capture,
     input  logic [N_REGIONS-1:0]                S_BSCAN_bscanid_en,
     input  logic                                dclk,
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+    output logic                                msp_uart_txd,
+    input  logic                                msp_uart_rxd,
+    input  logic [3:0]                          msp_gpio,
+    input  logic [6:0]                          hbm_temp_0,     // HBM stack temperatures (dclk domain), 0 without HBM
+    input  logic [6:0]                          hbm_temp_1,
+    input  logic                                hbm_cattrip,
+{% endif %}
 
     // Clock and reset
 {% if cnfg.n_direct_rd > 0 and cnfg.drd_wide %}
@@ -875,6 +883,9 @@ module design_dynamic_top #(
     
     // Control user logic
     AXI4L axi_ctrl_user [N_REGIONS] ();
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+    AXI4L axi_ctrl_user_xb [N_REGIONS] ();
+{% endif %}
     
     // Slice 0 
     // ----------------------------------------------------------------------
@@ -997,8 +1008,30 @@ module design_dynamic_top #(
         .m_axi_ctrl_cnfg(axi_ctrl_cnfg),
         .m_axi_ctrl_sTlb(axi_ctrl_sTlb),
         .m_axi_ctrl_lTlb(axi_ctrl_lTlb),
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+        .m_axi_ctrl_user(axi_ctrl_user_xb)
+{% else %}
         .m_axi_ctrl_user(axi_ctrl_user)
+{% endif %}
 	);
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+
+    // Card management (CMS): the top 4 KB of vFPGA 0's user control window (byte offsets 0xF000-0xFFFF,
+    // CSR indices 7680-8191) go to the CMS shim; everything else reaches the vFPGA unchanged.
+    AXI4L axi_cms ();
+    axil_split_cms inst_split_cms (
+        .aclk(aclk), .aresetn(aresetn),
+        .s_axi(axi_ctrl_user_xb[0]), .m_app(axi_ctrl_user[0]), .m_cms(axi_cms)
+    );
+    for (genvar i = 1; i < N_REGIONS; i++) begin
+        `AXIL_ASSIGN(axi_ctrl_user_xb[i], axi_ctrl_user[i])
+    end
+    cms_power inst_cms_power (
+        .aclk(aclk), .aresetn(aresetn), .dclk(dclk), .s_axi(axi_cms),
+        .sat_uart_txd(msp_uart_txd), .sat_uart_rxd(msp_uart_rxd), .sat_gpio(msp_gpio),
+        .hbm_temp_0(hbm_temp_0), .hbm_temp_1(hbm_temp_1), .hbm_cattrip(hbm_cattrip)
+    );
+{% endif %}
 	
 {% if cnfg.en_avx %}
     for(genvar i = 0; i < N_REGIONS; i++) begin

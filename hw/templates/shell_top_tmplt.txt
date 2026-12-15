@@ -42,6 +42,12 @@ module shell_top (
     // BURN PIN
     (* io_buffer_type = "none" *) output wire                               fpga_burn,
 {% endif %}
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+    // Satellite controller UART / GPIO (card management), buffered below (the IOBs are in the shell pblock)
+    (* io_buffer_type = "none" *) output logic                              msp_uart_txd,
+    (* io_buffer_type = "none" *) input  logic                              msp_uart_rxd,
+    (* io_buffer_type = "none" *) input  logic [3:0]                        msp_gpio,
+{% endif %}
 
 {% if cnfg.fdev == 'u200' or cnfg.fdev == 'u250' %}
     // Lowspeed
@@ -401,6 +407,27 @@ module shell_top (
         .O(fpga_burn),
         .I(1'b0)
     );
+{% endif %}
+
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+    // Satellite controller UART / GPIO buffers for the card-management subsystem
+    logic       msp_uart_txd_int;
+    logic       msp_uart_rxd_int;
+    logic [3:0] msp_gpio_int;
+    OBUF inst_buf_msp_txd (.O(msp_uart_txd), .I(msp_uart_txd_int));
+    IBUF inst_buf_msp_rxd (.O(msp_uart_rxd_int), .I(msp_uart_rxd));
+    for (genvar g = 0; g < 4; g++) begin : g_msp_gpio
+        IBUF inst_buf_msp_gpio (.O(msp_gpio_int[g]), .I(msp_gpio[g]));
+    end
+    // HBM stack temperatures and catastrophic-temperature flag for the CMS (from design_hbm below; 0 without HBM)
+    logic [6:0] hbm_temp_0_int;
+    logic [6:0] hbm_temp_1_int;
+    logic       hbm_cattrip_int;
+{% if not (cnfg.en_card and cnfg.en_hcard) %}
+    assign hbm_temp_0_int  = 7'd0;
+    assign hbm_temp_1_int  = 7'd0;
+    assign hbm_cattrip_int = 1'b0;
+{% endif %}
 {% endif %}
 
 {% if cnfg.fdev == 'u200' or cnfg.fdev == 'u250' %}
@@ -1257,6 +1284,11 @@ module shell_top (
         .hresetn(hresetn),
         .dclk(dclk),
         .dresetn(dresetn),
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+        .DRAM_0_STAT_TEMP(hbm_temp_0_int),
+        .DRAM_1_STAT_TEMP(hbm_temp_1_int),
+        .DRAM_STAT_CATTRIP(hbm_cattrip_int),
+{% endif %}
         .aclk(aclk),
         .aresetn(aresetn)
     );
@@ -1349,6 +1381,14 @@ module shell_top (
         .S_BSCAN_capture(m_bscan_capture),
         .S_BSCAN_bscanid_en(m_bscan_bscanid_en),
         .dclk(dclk),
+{% if cnfg.fdev == 'u55c' and cnfg.en_cms %}
+        .msp_uart_txd(msp_uart_txd_int),
+        .msp_uart_rxd(msp_uart_rxd_int),
+        .msp_gpio(msp_gpio_int),
+        .hbm_temp_0(hbm_temp_0_int),
+        .hbm_temp_1(hbm_temp_1_int),
+        .hbm_cattrip(hbm_cattrip_int),
+{% endif %}
 {% if cnfg.en_mem and cnfg.n_direct_rd > 0 and cnfg.drd_wide %}
         .hclk_drd(hclk_int),
 {% endif %}

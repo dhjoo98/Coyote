@@ -108,6 +108,9 @@ set(DRD_WIDE 0 CACHE STRING "Direct read ports are 1024 bits at ACLK, 512 bits a
 # Ryloth B16 (2026-10-26): 16 direct read ports; ports 14 and 15 share the HBM ports of Coyote's two memory paths
 # (window 0: the host-transfer path, window 1: the card stream) through a time-multiplexed switch (hw/hdl/shell/drd_share.v)
 set(DRD_SHARE 0 CACHE STRING "Direct ports 14/15 share Coyote's HBM ports of windows 0/1 (needs N_DIRECT_RD=16, N_CARD_AXI=1, DRD_WIDE=1)")
+# Alveo card management (CMS subsystem) in the shell: whole-card power/voltage/temperature sensors read through
+# the top 4 KB of vFPGA 0's user control window (u55c only; needs a static layer with the satellite-controller pins)
+set(EN_CMS 0 CACHE STRING "Card management subsystem (power sensors) in the shell")
 set(N_DRD_SHARE 0)   # derived below; stays 0 for app builds against shells exported before B16
 
 set(DATA_DEST_BITS 4 CACHE STRING "Number of bits used to address the coyote stream index.")
